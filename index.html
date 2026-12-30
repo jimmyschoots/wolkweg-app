@@ -44,9 +44,8 @@ main{position:relative;height:100dvh;max-width:480px;margin:auto;display:flex;fl
 .wait{background:#fff;border-radius:20px;padding:14px 16px}
 .wait b{display:block;margin-bottom:10px}.wait div{height:16px;border-radius:9px;background:#e6e2dd;position:relative}
 .wait i{position:absolute;inset:0 0 0 18%;border-radius:9px;background:var(--zon)}
-.wait u{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--sun);border:4px solid #fff;top:-7px;left:4%;animation:roll 9s linear infinite alternate}
+.wait u{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--sun);border:4px solid #fff;top:-7px;left:0;transition:left 1s}
 .wait span{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-top:10px}
-@keyframes roll{to{left:62%}}
 .k #c1 .in{animation:sway 4s ease-in-out infinite alternate}.k #c2 path{animation:sway 5s ease-in-out infinite alternate-reverse}
 @keyframes sway{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
@@ -86,7 +85,7 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 </head>
 <body>
 <main>
-  <div class="bar"><span id="plek">Amsterdam</span><span id="clock"></span></div>
+  <div class="bar"><span id="plek">Amsterdam</span></div>
   <div class="view" id="v-nu">
     <svg class="scene" viewBox="0 0 350 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g id="sun"><circle cx="175" cy="330" r="112" fill="#fff" opacity=".28"/><circle cx="175" cy="330" r="82" fill="#ff6330"/><path d="M175 248a82 82 0 0 1 0 164 96 96 0 0 0 0-164z" fill="#e94a1c"/><path d="M118 300a62 62 0 0 1 40-32" stroke="#ffb59a" stroke-width="9" stroke-linecap="round" fill="none"/></g>
@@ -143,11 +142,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const uur=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'}).replace(':','.');
 const maandag=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return+d};
 const meld=t=>document.querySelectorAll('.meld').forEach(e=>e.textContent=t);
+// het bolletje loopt mee met de tijd sinds het seintje
+const plek=()=>`calc((100% - 30px) * ${Math.min(1,Math.max(0,(Date.now()-st.t)/(30*MIN))).toFixed(3)})`;
 const draw=()=>{
  const x=S[scherm],[a,b,c]=x.m,nu=v==='nu';
  document.documentElement.style.setProperty('--sky',`var(${x.bg})`);
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue(x.bg).trim();
- $('clock').textContent=uur(Date.now());$('plek').textContent=(scherm==='komst'||scherm==='zon')&&st.test?'Testmelding':'Amsterdam';
+ $('plek').textContent=(scherm==='komst'||scherm==='zon')&&st.test?'Testmelding':'Amsterdam';
  $('h').textContent=x.h;if(x.i)$('h').insertAdjacentHTML('beforeend','<button class="vn" data-src="1" aria-label="Bekijk bron 1"><sup>1</sup></button>');$('p').textContent=x.p;
  $('c1').style.transform=x.z?'translate(14px,112px) scale(.38)':`translate(${a}px,0px) scale(1)`;
  if(face!==x.f){face=x.f;$('c1').innerHTML=cloud(face)}
@@ -156,7 +157,7 @@ const draw=()=>{
  $('v-nu').classList.toggle('welk',!!x.vol);document.querySelector('main').classList.toggle('vol',!!x.vol);
  $('nav').hidden=!!x.vol;document.querySelector('.bar').hidden=!!x.vol;
  $('act').innerHTML=(x.st?'<ol class="stap"><li><span>Tik op de deelknop<small>Het vierkantje met de pijl omhoog. Zie je die niet? Tik eerst op de drie puntjes.</small></span></li><li><span>Kies "Zet op beginscherm"</span></li><li><span>Open Wolkweg vanaf je beginscherm</span></li></ol>':'')
- +(x.w?`<div class="wait"><b>Beste kans in het half uur na het seintje</b><div><i></i><u></u></div><span><em style="font-style:normal">${uur(st.t)}</em><em style="font-style:normal">${uur(st.t+30*MIN)}</em></span></div>`:'')
+ +(x.w?`<div class="wait"><b>Beste kans in het half uur na het seintje</b><div><i></i><u style="left:${plek()}"></u></div><span><em style="font-style:normal">${uur(st.t)}</em><em style="font-style:normal">${uur(st.t+30*MIN)}</em></span></div>`:'')
  +(x.c?'<button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p>':'')
  +x.a.map(([l,g,alt])=>`<button class="${alt?'alt':'go'}" data-g="${g}">${l}</button>`).join('')
  +(x.u?`<div class="dots" aria-hidden="true">${[1,2,3].map(n=>`<i class="${n===x.u?'on':''}"></i>`).join('')}</div>`:'');
@@ -203,6 +204,7 @@ $('houses').innerHTML=H.map(([x,w,h,t],i)=>{const y=620-h,m=x+w/2,top=t===0?`L${
  let r='';for(let q=0;q<2;q++)for(let c=0;c<2;c++)r+=`<rect x="${x+w*(.2+c*.36)}" y="${y+12+q*34}" width="${w*.23}" height="20" rx="2" fill="${(i+q+c)%3?'#ffcb2e':'#ffb59a'}"/>`;
  return`<path d="M${x} 620${top}V620z" fill="${C[i%3]}"/>${r}`}).join('');
 
+setInterval(()=>{const u=document.querySelector('.wait u');if(u)u.style.left=plek()},15000);
 (async()=>{
  if(!APP){scherm=IOS?'zet':'pc';draw();return}
  draw();
