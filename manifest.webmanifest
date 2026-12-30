@@ -1,0 +1,16 @@
+{
+  "name": "Wolkweg",
+  "short_name": "Wolkweg",
+  "description": "Een seintje als de zon doorbreekt.",
+  "lang": "nl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffcb2e",
+  "theme_color": "#ffcb2e",
+  "icons": [
+    { "src": "icoon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icoon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
