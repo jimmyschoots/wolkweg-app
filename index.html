@@ -78,7 +78,6 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .stap li::before{content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--zon);display:grid;place-items:center;font-weight:700;font-size:15px}
 .stap small{display:block;font-weight:400;font-size:14px}
 .link{font-weight:700;text-decoration:underline;flex:none}
-.bron{text-align:center;font-size:13px}.bron a{color:#fff;display:inline-block;padding:10px;text-shadow:0 1px 3px #2a1a35}
 .meld{min-height:1.4em;font-weight:600;text-align:center}
 .pane .go{margin-top:14px}
 @media(max-height:640px){.txt h2,.welk .txt h2{font-size:32px}.welk .txt{padding-top:20px}}
@@ -108,7 +107,7 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
     <h3>1. Daglicht en je humeur</h3><p>Burns e.a. (2021). Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes. Journal of Affective Disorders, 295, 347–352.</p><p><a href="https://doi.org/10.1016/j.jad.2021.08.056" target="_blank" rel="noopener">Bekijk het onderzoek</a></p><p>Onderzoek onder ruim 400.000 mensen. Het toont een verband, geen garantie. Wolkweg is geen behandeling.</p>
     <h3>2. Hoe lang is genoeg?</h3><p>Lin e.a. (2023). Association of time spent in outdoor light and genetic risk with the incidence of depression. Translational Psychiatry, 13, 40.</p><p><a href="https://doi.org/10.1038/s41398-023-02338-0" target="_blank" rel="noopener">Bekijk het onderzoek</a></p>
     <h3>3. Waarom een seintje?</h3><p>Klasnja e.a. (2019). Efficacy of contextually tailored suggestions for physical activity. Annals of Behavioral Medicine, 53(6), 573–582.</p><p><a href="https://doi.org/10.1093/abm/kay067" target="_blank" rel="noopener">Bekijk het onderzoek</a></p>
-    <h3>4. Het weer</h3><p>Satellietbeelden en metingen van het KNMI, bewerkt door Wolkweg.</p><p>De verwachting voor vandaag en morgen: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), bewerkt door Wolkweg.</p>
+    <h3>4. Het weer</h3><p>Satellietbeelden, metingen en weermodel van het KNMI (<a href="https://creativecommons.org/licenses/by/4.0/deed.nl" target="_blank" rel="noopener">CC BY 4.0</a>), bewerkt door Wolkweg.</p>
     <button class="go" data-src="0">Sluiten</button></div>
   <nav aria-label="App" id="nav"><button data-v="nu">Nu</button><button data-v="log">Gepakt</button><button data-v="set">Instellen</button></nav>
 </main>
@@ -131,7 +130,7 @@ const S={
  vol:{bg:'--grijs',h:'De proef zit vol',p:'Er is nu geen plek meer. Probeer het later nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  fout:{bg:'--grijs',h:'Dat lukte niet',p:'De meldingen konden niet worden aangezet. Heb je internet? Probeer het nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  klaar:{bg:'--komst',h:'Je staat klaar',p:'We kijken op testdagen van 10 tot 3 uur elke 10 minuten naar het echte weer in Amsterdam. Dit is nog een proef.',c:1,a:[],m:[-95,85,5],f:'lach'},
- dag:{bg:'--grijs',h:'',p:'',o:1,a:[],m:[0,0,60],f:'mop'},
+ dag:{bg:'--grijs',h:'',p:'',a:[],m:[0,0,60],f:'mop'},
  komst:{bg:'--komst',h:'Zon op komst',p:'De wolken schuiven al. Pak de zon!',w:1,a:[['Hij kwam toch niet','mis',1]],m:[-95,85,5],f:'oei'},
  later:{bg:'--komst',h:'Straks kans op zon',p:'',l:1,a:[],m:[-95,85,5],f:'lach'},
  zon:{bg:'--zon',h:'Wolk weg!',p:'De zon schijnt en blijft waarschijnlijk nog even.',a:[],m:[0,235,0],z:1,f:'sst'},
@@ -155,30 +154,28 @@ const half=t=>uur(Math.round(t/(30*MIN))*30*MIN); // rond af op een half uur
 const maandag=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return+d};
 // --- de verwachting voor vandaag en de dagen erna ---
 const DAG=864e5,dagnr=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
-const vers=()=>st.vw&&Date.now()-st.vw.t<6*60*MIN;
+const vers=()=>st.vw&&st.vw.r&&Date.now()-st.vw.r<18*60*MIN; // r: wanneer het weermodel begon te rekenen
 const haalWeer=async()=>{
- if(st.vw&&Date.now()-st.vw.t<30*MIN)return;
+ if(vers()&&Date.now()-st.vw.o<15*MIN)return;
  try{
-  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.37&longitude=4.9&hourly=sunshine_duration&daily=sunrise,sunset&models=knmi_seamless&timezone=Europe%2FAmsterdam&forecast_days=4&timeformat=unixtime',{signal:AbortSignal.timeout?.(9000)});
+  const r=await fetch('verwachting.json',{cache:'no-cache',signal:AbortSignal.timeout?.(9000)});
   if(!r.ok)return;const j=await r.json();
-  // per uur: eind van het uur en minuten zon in dat uur
-  const u=j.hourly.time.map((t,i)=>[t*1000,j.hourly.sunshine_duration[i]]).filter(x=>x[1]!=null).map(([t,z])=>[t,z/60]);
-  if(u.length<24||!(j.daily.sunset[0]>0))return;
-  st.vw={t:Date.now(),u,op:j.daily.sunrise.map(t=>t*1000),af:j.daily.sunset.map(t=>t*1000)};save();
+  if(!(j.r>0)||!(j.u.length>=24)||!(j.af[0]>0)||!(j.op[0]>0))return;
+  st.vw={o:Date.now(),r:j.r,u:j.u,op:j.op,af:j.af};save();
  }catch(e){}};
 const beste=u=>{ // midden van de twee zonnigste uren achter elkaar
  let b=0,t=0;u.forEach(([e,z],i)=>{const w=u[i+1]&&u[i+1][0]-e===60*MIN?u[i+1][1]:0;if(z+w>b){b=z+w;t=w===0?e-30*MIN:z===0?e+30*MIN:e}});return uur(t)};
 const vandaag=()=>{
  const {u,op,af}=st.vw,nu=Date.now(),som=x=>x.reduce((a,b)=>a+b[1],0),van=n=>u.filter(x=>dagnr(x[0]-1)===dagnr(nu+n*DAG));
  const i=af.findIndex(t=>dagnr(t)===dagnr(nu));if(i<0)return null;
- const rest=van(0).filter(x=>x[0]>nu).map(([e,z])=>[e,z*Math.min(1,(e-nu)/(60*MIN))]),z=som(rest),licht=(af[i]-Math.max(nu,op[i]))/MIN;
+ const rest=van(0).filter(x=>x[0]>nu).map(([e,z,k])=>{const d=Math.min(1,(e-nu)/(60*MIN));return[e,z*d,k*d*60]}),z=som(rest),kan=rest.reduce((a,b)=>a+b[2],0),licht=(af[i]-Math.max(nu,op[i]))/MIN;
  const m=van(1),mz=m.length>20?som(m):null,naam=n=>new Date(nu+n*DAG).toLocaleDateString('nl-NL',{weekday:'long',timeZone:'Europe/Amsterdam'});
  let later='';
  if(mz>=60)later=`Morgen is er meer kans op zon, rond ${beste(m)}.`;
  else if(mz!==null){const n=[2,3].find(n=>{const x=van(n);return x.length>20&&som(x)>=60});
   later=n?`${naam(n)[0].toUpperCase()+naam(n).slice(1)} is er meer kans op zon.`:mz>=20?`Morgen een klein kansje op zon, rond ${beste(m)}.`:'Morgen lijkt ook grijs.'}
  if(licht<30)return{h:'De zon is klaar voor vandaag',p:later.replace('ook grijs','grijs').replace('meer kans','kans'),bg:'--grijs',f:'slaap',m:[0,0,250]};
- if(z>=60&&z/licht>=.7)return{h:'Volop zon vandaag',p:'Vandaag heb je ons bijna niet nodig. Ga lekker naar buiten!',bg:'--zon',f:'sst',m:[0,235,0],z:1};
+ if(z>=60&&z/kan>=.7)return{h:'Volop zon vandaag',p:'Vandaag heb je ons bijna niet nodig. Ga lekker naar buiten!',bg:'--zon',f:'sst',m:[0,235,0],z:1};
  if(z>=20)return{h:'Vandaag kans op zon',p:`De beste kans is rond ${beste(rest)}.`,bg:'--komst',f:'lach',m:[-95,85,5]};
  return{h:'Het blijft waarschijnlijk grijs',p:`${later} Toch even naar buiten? Daar is het ook zonder zon veel lichter dan binnen.`.trim(),bg:'--grijs',f:'mop',m:[0,0,60]}};
 const meld=t=>document.querySelectorAll('.meld').forEach(e=>e.textContent=t);
@@ -199,7 +196,6 @@ const draw=()=>{
  $('nav').hidden=!!x.vol;document.querySelector('.bar').hidden=!!x.vol;
  $('act').innerHTML=(x.st?'<ol class="stap"><li><span>Tik op de deelknop<small>Het vierkantje met de pijl omhoog. Zie je die niet? Tik eerst op de drie puntjes.</small></span></li><li><span>Kies "Zet op beginscherm"</span></li><li><span>Open Wolkweg vanaf je beginscherm</span></li></ol>':'')
  +(x.w?`<div class="wait"><b>Beste kans in het half uur na het seintje</b><div><i></i><u style="left:${plek()}"></u></div><span><em style="font-style:normal">${uur(st.t)}</em><em style="font-style:normal">${uur(st.t+30*MIN)}</em></span></div>`:'')
- +(x.o?'<p class="bron"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></p>':'')
  +(x.c&&!API?'<button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p>':'')
  +x.a.map(([l,g,alt])=>`<button class="${alt?'alt':'go'}" data-g="${g}">${l}</button>`).join('')
  +(x.u?`<div class="dots" aria-hidden="true">${[1,2,3].map(n=>`<i class="${n===x.u?'on':''}"></i>`).join('')}</div>`:'');
