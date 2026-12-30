@@ -1,10 +1,11 @@
 // Wolkweg: ontvangt meldingen en opent het juiste scherm.
-const CACHE = 'wolkweg-1';
+const CACHE = 'wolkweg-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  // altijd eerst bij de site navragen of er een nieuwe versie is
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
     if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(CACHE).then(k => k.put(e.request, c))); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
