@@ -102,7 +102,7 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
     <div class="row"><span>Bronnen<small>Waar onze informatie vandaan komt.</small></span><button class="link" data-src="1">Bekijk</button></div>
     <div class="row" id="priv" hidden><span>Privacy<small>Wat we wel en niet bewaren.</small></span><a class="link" style="color:inherit;padding:12px 4px" href="privacy.html">Lees</a></div>
     <div id="proef"><h3>Voor de test</h3><p>Met deze code kun je een testmelding naar deze telefoon sturen. Deel hem met niemand anders.</p>
-    <button class="go" data-code="1">Stuur de code naar mezelf</button></div><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 6</p></div></div>
+    <button class="go" data-code="1">Stuur de code naar mezelf</button></div><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 7</p></div></div>
   <div class="src" id="src" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><h2 id="sh">Bronnen</h2>
     <h3>1. Daglicht en je humeur</h3><p>Burns e.a. (2021). Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes. Journal of Affective Disorders, 295, 347–352.</p><p><a href="https://doi.org/10.1016/j.jad.2021.08.056" target="_blank" rel="noopener">Bekijk het onderzoek</a></p><p>Onderzoek onder ruim 400.000 mensen. Het toont een verband, geen garantie. Wolkweg is geen behandeling.</p>
     <h3>2. Hoe lang is genoeg?</h3><p>Lin e.a. (2023). Association of time spent in outdoor light and genetic risk with the incidence of depression. Translational Psychiatry, 13, 40.</p><p><a href="https://doi.org/10.1038/s41398-023-02338-0" target="_blank" rel="noopener">Bekijk het onderzoek</a></p>
@@ -125,12 +125,13 @@ const S={
  pc:{u:0,vol:1,bg:'--komst',h:'Pak je telefoon erbij',p:'Open deze pagina op je telefoon. Op een iPhone gebruik je Safari, op Android Chrome.',a:[],m:[-95,85,5],f:'oei'},
  w1:{u:1,vol:1,bg:'--grijs',h:'Grijs buiten? Dan blijf je binnen.',p:'Heel logisch. Maar zo krijg je minder licht, en daar word je nog slomer van.',a:[['Verder','w2']],m:[0,0,60],f:'mop'},
  w2:{u:2,vol:1,bg:'--komst',h:'Wie meer in het daglicht is, voelt zich gemiddeld vrolijker',p:'Even naar buiten doet je goed. Wij laten jou weten als de zon eraan komt.',a:[['Dat wil ik','w4']],m:[-95,85,5],f:'oei',i:1},
- w4:{u:3,vol:1,bg:'--zon',h:'Mogen we je een seintje sturen?',p:'Als de zon eraan komt in Amsterdam. Hoogstens twee per dag.',a:[['Verder','?push']],m:[0,235,0],z:1,f:'sst'},
+ w4:{u:3,vol:1,bg:'--zon',h:'Mogen we je een seintje sturen?',p:'Als de zon eraan komt in Amsterdam. Hoogstens drie per dag.',a:[['Verder','?push']],m:[0,235,0],z:1,f:'sst'},
  uit:{bg:'--grijs',h:'Seintjes staan uit',p:ANDROID?'Toch aan? Sta meldingen toe bij de instellingen van je browser voor deze site.':'Toch aan? Haal Wolkweg van je beginscherm, zet hem er opnieuw op en kies dan "Sta toe".',a:[],m:[0,0,60],f:'mop'},
  vol:{bg:'--grijs',h:'De proef zit vol',p:'Er is nu geen plek meer. Probeer het later nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  fout:{bg:'--grijs',h:'Dat lukte niet',p:'De meldingen konden niet worden aangezet. Heb je internet? Probeer het nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  klaar:{bg:'--komst',h:'Je staat klaar',p:'We kijken op testdagen van 10 tot 3 uur elke 10 minuten naar het echte weer in Amsterdam. Dit is nog een proef.',c:1,a:[],m:[-95,85,5],f:'lach'},
  komst:{bg:'--komst',h:'Zon op komst',p:'De wolken schuiven al. Pak de zon!',w:1,a:[['Hij kwam toch niet','mis',1]],m:[-95,85,5],f:'oei'},
+ later:{bg:'--komst',h:'Straks kans op zon',p:'',l:1,a:[],m:[-95,85,5],f:'lach'},
  zon:{bg:'--zon',h:'Wolk weg!',p:'De zon schijnt en blijft waarschijnlijk nog even.',a:[],m:[0,235,0],z:1,f:'sst'},
  mis:{bg:'--grijs',h:'Toch niet, sorry',p:'De wolken waren sneller. Dat gebeurt soms. We letten weer op.',a:[],m:[-20,18,45],f:'lach'}
 };
@@ -147,6 +148,7 @@ const st={klaar:false,s:'',t:0,test:false,log:[]};let v='nu',scherm='w1',face,su
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const uur=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'}).replace(':','.');
+const half=t=>uur(Math.round(t/(30*MIN))*30*MIN); // rond af op een half uur
 const maandag=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return+d};
 const meld=t=>document.querySelectorAll('.meld').forEach(e=>e.textContent=t);
 // het bolletje loopt mee met de tijd sinds het seintje
@@ -155,12 +157,12 @@ const draw=()=>{
  const x=S[scherm],[a,b,c]=x.m,nu=v==='nu';
  document.documentElement.style.setProperty('--sky',`var(${x.bg})`);
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue(x.bg).trim();
- $('plek').textContent=(scherm==='komst'||scherm==='zon')&&st.test?'Testmelding':'Amsterdam';
- $('h').textContent=x.h;if(x.i)$('h').insertAdjacentHTML('beforeend','<button class="vn" data-src="1" aria-label="Bekijk bron 1"><sup>1</sup></button>');$('p').textContent=x.p;
+ $('plek').textContent=['komst','zon','later'].includes(scherm)&&st.test?'Testmelding':'Amsterdam';
+ $('h').textContent=x.h;if(x.i)$('h').insertAdjacentHTML('beforeend','<button class="vn" data-src="1" aria-label="Bekijk bron 1"><sup>1</sup></button>');$('p').textContent=x.l?`Rond ${half(st.t+106*MIN)} is er een grote kans op zon in Amsterdam. Plan je rondje vast!`:x.p;
  $('c1').style.transform=x.z?'translate(14px,112px) scale(.38)':`translate(${a}px,0px) scale(1)`;
  if(face!==x.f){face=x.f;$('c1').innerHTML=cloud(face)}
  $('c2').style.transform=`translateX(${b}px)`;$('sun').style.transform=`translateY(${c}px)`;
- document.querySelector('.scene').classList.toggle('k',scherm==='komst');
+ document.querySelector('.scene').classList.toggle('k',scherm==='komst'||scherm==='later');
  $('v-nu').classList.toggle('welk',!!x.vol);document.querySelector('main').classList.toggle('vol',!!x.vol);
  $('nav').hidden=!!x.vol;document.querySelector('.bar').hidden=!!x.vol;
  $('act').innerHTML=(x.st?'<ol class="stap"><li><span>Tik op de deelknop<small>Het vierkantje met de pijl omhoog. Zie je die niet? Tik eerst op de drie puntjes.</small></span></li><li><span>Kies "Zet op beginscherm"</span></li><li><span>Open Wolkweg vanaf je beginscherm</span></li></ol>':'')
@@ -199,12 +201,12 @@ const code=async()=>{
  if(navigator.share)try{await navigator.share({text:t});meld('Verstuurd. Plak de code straks in GitHub.');return}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(t);meld('De code is gekopieerd.')}catch(e){meld('Kopiëren lukte niet. Probeer het nog eens.')}};
 const seintje=d=>{
- if(!['komst','zon'].includes(d.scherm))return;
+ if(!['komst','zon','later'].includes(d.scherm))return;
  const t=+d.tijd||Date.now();st.s=scherm=d.scherm;st.t=t;st.test=!!d.test;v='nu';
  if(d.scherm==='zon'&&!st.log.includes(t))st.log.unshift(t);
  save();draw();terug('open')};
-const rust=()=>{ // een seintje blijft een uur staan
- if(st.s&&Date.now()-st.t<60*MIN)scherm=st.s;else{st.s='';scherm=sub?'klaar':'uit'}};
+const rust=()=>{ // een seintje blijft een uur staan, 'straks' twee uur
+ if(st.s&&Date.now()-st.t<(st.s==='later'?120:60)*MIN)scherm=st.s;else{st.s='';scherm=sub?'klaar':'uit'}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.src){$('src').hidden=d.src==='0';if(d.src==='1')$('src').querySelector('.go').focus({preventScroll:true})}
  else if(b.id==='aan')sub?zetUit():zetAan();
