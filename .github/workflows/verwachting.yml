@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency: verwachting
 jobs:
   maak:
@@ -24,3 +25,7 @@ jobs:
           git config user.email wolkweg@users.noreply.github.com
           git add verwachting.json
           git diff --cached --quiet || (git commit -m "Nieuwe verwachting" && git pull --rebase && git push)
+      # een automatische wijziging zet GitHub niet vanzelf op de site: vraag er zelf om
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

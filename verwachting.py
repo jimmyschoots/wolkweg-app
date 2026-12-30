@@ -79,7 +79,7 @@ def main():
             uren.append([ms(t+U), round(z), int(hoog)])
         else: u += uren
     if len(u) < 24: sys.exit('Te weinig uren, verwachting niet vernieuwd.')
-    json.dump(dict(r=ms(ronde), u=u, op=op, af=af), open('verwachting.json', 'w'), separators=(',', ':'))
+    json.dump(dict(r=ms(ronde), gemaakt=int(time.time()*1000), u=u, op=op, af=af), open('verwachting.json', 'w'), separators=(',', ':'))
     print('ronde', ronde, 'uren', len(u), 'zon per dag:', [sum(z for t, z, _ in u if op[i] < t <= af[i]+3_600_000) for i in range(len(u)//24)])
 
 if __name__ == '__main__': main()
