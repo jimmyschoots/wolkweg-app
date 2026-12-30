@@ -101,7 +101,7 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
     <div class="row" style="margin-top:14px"><span>Meldingen<small id="ms"></small></span><button class="link" id="aan">Aanzetten</button></div>
     <div class="row"><span>Bronnen<small>Waar onze informatie vandaan komt.</small></span><button class="link" data-src="1">Bekijk</button></div>
     <h3>Voor de test</h3><p>Met deze code kun je een testmelding naar deze telefoon sturen. Deel hem met niemand anders.</p>
-    <button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 3</p></div></div>
+    <button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 4</p></div></div>
   <div class="src" id="src" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><h2 id="sh">Bronnen</h2>
     <h3>1. Daglicht en je humeur</h3><p>Burns e.a. (2021). Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes. Journal of Affective Disorders, 295, 347–352.</p><p><a href="https://doi.org/10.1016/j.jad.2021.08.056" target="_blank" rel="noopener">Bekijk het onderzoek</a></p><p>Onderzoek onder ruim 400.000 mensen. Het toont een verband, geen garantie. Wolkweg is geen behandeling.</p>
     <h3>2. Het weer</h3><p>Satellietbeelden en metingen van het KNMI, bewerkt door Wolkweg.</p>
@@ -119,10 +119,10 @@ const S={
  pc:{u:0,vol:1,bg:'--komst',h:'Pak je iPhone erbij',p:'Open deze pagina in Safari op je iPhone. Daar zet je Wolkweg op je beginscherm.',a:[],m:[-95,85,5],f:'oei'},
  w1:{u:1,vol:1,bg:'--grijs',h:'Grijs buiten? Dan blijf je binnen.',p:'Heel logisch. Maar zo krijg je minder licht, en daar word je nog slomer van.',a:[['Verder','w2']],m:[0,0,60],f:'mop'},
  w2:{u:2,vol:1,bg:'--komst',h:'Wie meer in het daglicht is, voelt zich gemiddeld vrolijker',p:'Even naar buiten doet je goed. Wij laten jou weten als de zon eraan komt.',a:[['Dat wil ik','w4']],m:[-95,85,5],f:'oei',i:1},
- w4:{u:3,vol:1,bg:'--zon',h:'Mogen we je een seintje sturen?',p:'Als de zon eraan komt. In deze test alleen als je er zelf een stuurt.',a:[['Verder','?push']],m:[0,235,0],z:1,f:'sst'},
+ w4:{u:3,vol:1,bg:'--zon',h:'Mogen we je een seintje sturen?',p:'Als de zon eraan komt in Amsterdam. Hoogstens twee per dag.',a:[['Verder','?push']],m:[0,235,0],z:1,f:'sst'},
  uit:{bg:'--grijs',h:'Seintjes staan uit',p:'Toch aan? Haal Wolkweg van je beginscherm, zet hem er opnieuw op en kies dan "Sta toe".',a:[],m:[0,0,60],f:'mop'},
  fout:{bg:'--grijs',h:'Dat lukte niet',p:'De meldingen konden niet worden aangezet. Heb je internet? Probeer het nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
- klaar:{bg:'--komst',h:'Je staat klaar',p:'Dit is een testversie. Hij kijkt nog niet naar het echte weer.',c:1,a:[],m:[-95,85,5],f:'lach'},
+ klaar:{bg:'--komst',h:'Je staat klaar',p:'We kijken op testdagen van 10 tot 3 uur elke 10 minuten naar het echte weer in Amsterdam. Dit is nog een proef.',c:1,a:[],m:[-95,85,5],f:'lach'},
  komst:{bg:'--komst',h:'Zon op komst',p:'De wolken schuiven al. Pak de zon!',w:1,a:[['Hij kwam toch niet','mis',1]],m:[-95,85,5],f:'oei'},
  zon:{bg:'--zon',h:'Wolk weg!',p:'De zon schijnt en blijft waarschijnlijk nog even.',a:[],m:[0,235,0],z:1,f:'sst'},
  mis:{bg:'--grijs',h:'Toch niet, sorry',p:'De wolken waren sneller. Dat gebeurt soms. We letten weer op.',a:[],m:[-20,18,45],f:'lach'}
