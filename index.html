@@ -100,8 +100,9 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
   <div class="view" id="v-set" hidden><div class="pane"><h2>Instellen</h2>
     <div class="row" style="margin-top:14px"><span>Meldingen<small id="ms"></small></span><button class="link" id="aan">Aanzetten</button></div>
     <div class="row"><span>Bronnen<small>Waar onze informatie vandaan komt.</small></span><button class="link" data-src="1">Bekijk</button></div>
-    <h3>Voor de test</h3><p>Met deze code kun je een testmelding naar deze telefoon sturen. Deel hem met niemand anders.</p>
-    <button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 4</p></div></div>
+    <div class="row" id="priv" hidden><span>Privacy<small>Wat we wel en niet bewaren.</small></span><a class="link" style="color:inherit;padding:12px 4px" href="privacy.html">Lees</a></div>
+    <div id="proef"><h3>Voor de test</h3><p>Met deze code kun je een testmelding naar deze telefoon sturen. Deel hem met niemand anders.</p>
+    <button class="go" data-code="1">Stuur de code naar mezelf</button></div><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 5</p></div></div>
   <div class="src" id="src" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><h2 id="sh">Bronnen</h2>
     <h3>1. Daglicht en je humeur</h3><p>Burns e.a. (2021). Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes. Journal of Affective Disorders, 295, 347–352.</p><p><a href="https://doi.org/10.1016/j.jad.2021.08.056" target="_blank" rel="noopener">Bekijk het onderzoek</a></p><p>Onderzoek onder ruim 400.000 mensen. Het toont een verband, geen garantie. Wolkweg is geen behandeling.</p>
     <h3>2. Het weer</h3><p>Satellietbeelden en metingen van het KNMI, bewerkt door Wolkweg.</p>
@@ -111,16 +112,20 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 <script>
 {
 const PUB='BN-To_8fyoR_hrfB_tI8U-peL4xUlIW0Z2L3jWoJGmacLBhCKlrCtvk6aACYON2QHXySu5pZlYH3UlNx854YC5U',KEY='wolkweg-app';
+// op wolkweg.nl meldt de app zich vanzelf aan; op het testadres werkt hij nog met een code
+const API=/(^|\.)wolkweg\.nl$/.test(location.hostname)?'/api':'';
 const $=i=>document.getElementById(i);
 const APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/.test(navigator.userAgent);
 const S={
  zet:{u:0,vol:1,bg:'--komst',h:'Zet Wolkweg op je beginscherm',p:'Alleen dan kan je iPhone je een seintje geven.',st:1,a:[],m:[-95,85,5],f:'oei'},
- pc:{u:0,vol:1,bg:'--komst',h:'Pak je iPhone erbij',p:'Open deze pagina in Safari op je iPhone. Daar zet je Wolkweg op je beginscherm.',a:[],m:[-95,85,5],f:'oei'},
+ pc:{u:0,vol:1,bg:'--komst',h:'Pak je telefoon erbij',p:'Open deze pagina op je telefoon. Op een iPhone gebruik je Safari, op Android Chrome.',a:[],m:[-95,85,5],f:'oei'},
  w1:{u:1,vol:1,bg:'--grijs',h:'Grijs buiten? Dan blijf je binnen.',p:'Heel logisch. Maar zo krijg je minder licht, en daar word je nog slomer van.',a:[['Verder','w2']],m:[0,0,60],f:'mop'},
  w2:{u:2,vol:1,bg:'--komst',h:'Wie meer in het daglicht is, voelt zich gemiddeld vrolijker',p:'Even naar buiten doet je goed. Wij laten jou weten als de zon eraan komt.',a:[['Dat wil ik','w4']],m:[-95,85,5],f:'oei',i:1},
  w4:{u:3,vol:1,bg:'--zon',h:'Mogen we je een seintje sturen?',p:'Als de zon eraan komt in Amsterdam. Hoogstens twee per dag.',a:[['Verder','?push']],m:[0,235,0],z:1,f:'sst'},
- uit:{bg:'--grijs',h:'Seintjes staan uit',p:'Toch aan? Haal Wolkweg van je beginscherm, zet hem er opnieuw op en kies dan "Sta toe".',a:[],m:[0,0,60],f:'mop'},
+ uit:{bg:'--grijs',h:'Seintjes staan uit',p:ANDROID?'Toch aan? Sta meldingen toe bij de instellingen van je browser voor deze site.':'Toch aan? Haal Wolkweg van je beginscherm, zet hem er opnieuw op en kies dan "Sta toe".',a:[],m:[0,0,60],f:'mop'},
+ vol:{bg:'--grijs',h:'De proef zit vol',p:'Er is nu geen plek meer. Probeer het later nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  fout:{bg:'--grijs',h:'Dat lukte niet',p:'De meldingen konden niet worden aangezet. Heb je internet? Probeer het nog eens.',a:[['Probeer opnieuw','?push']],m:[0,0,60],f:'mop'},
  klaar:{bg:'--komst',h:'Je staat klaar',p:'We kijken op testdagen van 10 tot 3 uur elke 10 minuten naar het echte weer in Amsterdam. Dit is nog een proef.',c:1,a:[],m:[-95,85,5],f:'lach'},
  komst:{bg:'--komst',h:'Zon op komst',p:'De wolken schuiven al. Pak de zon!',w:1,a:[['Hij kwam toch niet','mis',1]],m:[-95,85,5],f:'oei'},
@@ -158,7 +163,7 @@ const draw=()=>{
  $('nav').hidden=!!x.vol;document.querySelector('.bar').hidden=!!x.vol;
  $('act').innerHTML=(x.st?'<ol class="stap"><li><span>Tik op de deelknop<small>Het vierkantje met de pijl omhoog. Zie je die niet? Tik eerst op de drie puntjes.</small></span></li><li><span>Kies "Zet op beginscherm"</span></li><li><span>Open Wolkweg vanaf je beginscherm</span></li></ol>':'')
  +(x.w?`<div class="wait"><b>Beste kans in het half uur na het seintje</b><div><i></i><u style="left:${plek()}"></u></div><span><em style="font-style:normal">${uur(st.t)}</em><em style="font-style:normal">${uur(st.t+30*MIN)}</em></span></div>`:'')
- +(x.c?'<button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p>':'')
+ +(x.c&&!API?'<button class="go" data-code="1">Stuur de code naar mezelf</button><p class="meld" role="status"></p>':'')
  +x.a.map(([l,g,alt])=>`<button class="${alt?'alt':'go'}" data-g="${g}">${l}</button>`).join('')
  +(x.u?`<div class="dots" aria-hidden="true">${[1,2,3].map(n=>`<i class="${n===x.u?'on':''}"></i>`).join('')}</div>`:'');
  for(const k of['nu','log','set'])$('v-'+k).hidden=k!==v;
@@ -167,16 +172,23 @@ const draw=()=>{
  $('cnt').textContent=`${n} keer de zon gepakt`;$('cs').textContent=n?'Deze week':'Nog niets deze week. Het komt vanzelf.';
  $('week').innerHTML=D.map((d,i)=>`<div class="${w.some(t=>(new Date(t).getDay()+6)%7===i)?'y':''}"><i></i>${d}</div>`).join('');
  $('log').innerHTML=st.log.slice(0,20).map((t,i)=>{const l=new Date(t).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+', '+uur(t);return`<li>${l}<button data-del="${i}" aria-label="Verwijder ${l}">Verwijder</button></li>`}).join('')||'<li>Nog geen zonmomenten</li>';
- $('ms').textContent=sub?'Staan aan op deze telefoon.':'Staan nog uit.';$('aan').hidden=!!sub;
+ $('ms').textContent=sub?'Staan aan op deze telefoon.':'Staan nog uit.';$('aan').textContent=sub?'Uitzetten':'Aanzetten';$('proef').hidden=!!API;
 };
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const sw=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready);
+const vraag=(pad,d)=>fetch(API+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),keepalive:true});
+const aanmelden=async()=>{if(!API||!sub)return 200;const r=await vraag('/aan',{telefoon:sub.toJSON()});if(r.ok){st.aan=Date.now();save()}return r.status};
+const terug=wat=>{if(API&&sub&&st.t&&!st.test)vraag('/terug',{adres:sub.endpoint,seintje:st.t,wat}).catch(()=>{})};
+const zetUit=async()=>{
+ try{const a=sub.endpoint;if(API){const r=await vraag('/uit',{adres:a});if(!r.ok&&r.status!==404)throw r.status}await sub.unsubscribe();sub=null;st.klaar=false;st.s='';save();scherm='w4';v='nu'}
+ catch(e){meld('Uitzetten lukte niet. Probeer het nog eens.');return}
+ draw()};
 const zetAan=async()=>{
  // de vraag van de iPhone moet direct op de tik volgen
  try{
   const r=await Notification.requestPermission();
   if(r!=='granted'){scherm='uit';st.klaar=true}
-  else{const g=await sw();sub=await g.pushManager.getSubscription()||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(PUB)});st.klaar=true;scherm='klaar'}
+  else{const g=await sw();sub=await g.pushManager.getSubscription()||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(PUB)});const c=await aanmelden();if(c!==200){if(c!==409)throw c;await sub.unsubscribe();sub=null;scherm='vol'}else{st.klaar=true;scherm='klaar'}}
  }catch(e){console.error(e);scherm='fout'}
  v='nu';save();draw()};
 const code=async()=>{
@@ -188,14 +200,15 @@ const seintje=d=>{
  if(!['komst','zon'].includes(d.scherm))return;
  const t=+d.tijd||Date.now();st.s=scherm=d.scherm;st.t=t;st.test=!!d.test;v='nu';
  if(d.scherm==='zon'&&!st.log.includes(t))st.log.unshift(t);
- save();draw()};
+ save();draw();terug('open')};
 const rust=()=>{ // een seintje blijft een uur staan
  if(st.s&&Date.now()-st.t<60*MIN)scherm=st.s;else{st.s='';scherm=sub?'klaar':'uit'}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.src){$('src').hidden=d.src==='0';if(d.src==='1')$('src').querySelector('.go').focus({preventScroll:true})}
- else if(d.g==='?push'||b.id==='aan')zetAan();
+ else if(b.id==='aan')sub?zetUit():zetAan();
+ else if(d.g==='?push')zetAan();
  else if(d.code)code();
- else if(d.g){scherm=d.g;if(d.g==='mis'){st.s='mis';save()}draw()}
+ else if(d.g){scherm=d.g;if(d.g==='mis'){st.s='mis';save();terug('mis')}draw()}
  else if(d.v){v=d.v;draw()}
  else if(d.del){st.log.splice(+d.del,1);save();draw()}
 });
@@ -206,11 +219,13 @@ $('houses').innerHTML=H.map(([x,w,h,t],i)=>{const y=620-h,m=x+w/2,top=t===0?`L${
 
 setInterval(()=>{const u=document.querySelector('.wait u');if(u)u.style.left=plek()},15000);
 (async()=>{
- if(!APP){scherm=IOS?'zet':'pc';draw();return}
+ if(API)$('priv').hidden=false;
+ if(!APP&&!ANDROID){scherm=IOS?'zet':'pc';draw();return}
  draw();
  if('serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('message',e=>seintje(e.data||{}));
   try{const g=await sw();sub=g.pushManager?await g.pushManager.getSubscription():null}catch(e){console.error(e)}}
+ if(API&&sub&&!(Date.now()-(st.aan||0)<864e5))aanmelden().catch(()=>{});
  if(st.klaar)rust();
  const q=new URLSearchParams(location.search);
  if(q.get('s')){history.replaceState(null,'','./');seintje({scherm:q.get('s'),tijd:q.get('t'),test:q.get('test')==='1'})}
