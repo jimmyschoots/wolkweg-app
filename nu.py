@@ -5,26 +5,31 @@ import netCDF4, numpy as np, requests
 from verwachting import zonhoogte
 
 BRON = 'https://api.dataplatform.knmi.nl/open-data/v1/datasets/10-minute-in-situ-meteorological-observations/versions/1.0/files'
-STATION, LAAG, ZON = '06240', math.radians(2), .6
+STATION, LAAG = '06240', math.radians(2)
 nu = lambda: datetime.now(timezone.utc).replace(tzinfo=None)
 klein = lambda s: 1098*s*math.exp(-.057/s)
 
 
+def is_zon(h, k, wolken, minuten):
+    """h: hoogte van de zon in graden. Hoe lager de zon, hoe strenger: dan lijkt grijze lucht al snel licht."""
+    if minuten >= 7: return True
+    return (h >= 2.5 and k >= .7 and wolken <= 4) or (h >= 3.5 and k >= .9) or (h >= 6 and k >= .8)
+
 def meting():
-    """Nieuwste meting: (einde van de tien minuten, deel van het licht bij blauwe lucht, minuten zon)."""
+    """Nieuwste meting: (einde van de tien minuten, deel van het licht bij blauwe lucht, schijnt de zon)."""
     kop = {'Authorization': os.environ['KNMI_KEY'].strip()}
     r = requests.get(BRON, params={'maxKeys': 1, 'sorting': 'desc', 'orderBy': 'created'}, headers=kop, timeout=30); r.raise_for_status()
     f = r.json()['files'][0]['filename']; t = datetime.strptime(re.search(r'\d{12}', f)[0], '%Y%m%d%H%M')
     r = requests.get(f'{BRON}/{f}/url', headers=kop, timeout=30); r.raise_for_status()
     d = netCDF4.Dataset('meting', memory=requests.get(r.json()['temporaryDownloadUrl'], timeout=60).content)
     i = [str(s) for s in d['station'][:]].index(STATION); g = lambda k: float(np.ma.filled(d[k][i, 0].astype(float), np.nan))
-    licht, zon = g('qg'), g('ss'); d.close(); h = zonhoogte(t-timedelta(minutes=5))
-    if h < LAAG or licht != licht: return t, None, 0
-    return t, licht/klein(math.sin(h)), 0 if zon != zon else zon
+    licht, zon, wolken = g('qg'), g('ss'), g('nc'); d.close(); h = zonhoogte(t-timedelta(minutes=5))
+    if h < LAAG or licht != licht: return t, None, False
+    k = licht/klein(math.sin(h)); return t, k, is_zon(math.degrees(h), k, wolken, zon)
 
 def stand():
     t, k, z = meting(); ms = int(t.replace(tzinfo=timezone.utc).timestamp()*1000)
-    return dict(t=ms, k=None if k is None else round(k, 2), zon=bool(k is not None and (k >= ZON or z >= 7)), laag=math.degrees(zonhoogte(nu())) < 9)
+    return dict(t=ms, k=None if k is None else round(k, 2), zon=bool(z), laag=math.degrees(zonhoogte(nu())) < 9)
 
 def bewaar(s):
     os.makedirs('stand', exist_ok=True); json.dump(s, open('stand/nu.json', 'w'))
