@@ -102,7 +102,7 @@ nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
     <div class="row"><span>Bronnen<small>Waar onze informatie vandaan komt.</small></span><button class="link" data-src="1">Bekijk</button></div>
     <div class="row" id="priv" hidden><span>Privacy<small>Wat we wel en niet bewaren.</small></span><a class="link" style="color:inherit;padding:12px 4px" href="privacy.html">Lees</a></div>
     <div id="proef"><h3>Voor de test</h3><p>Met deze code kun je een testmelding naar deze telefoon sturen. Deel hem met niemand anders.</p>
-    <button class="go" data-code="1">Stuur de code naar mezelf</button></div><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 9</p></div></div>
+    <button class="go" data-code="1">Stuur de code naar mezelf</button></div><p class="meld" role="status"></p><p style="font-size:14px;margin-top:14px">Versie 10</p></div></div>
   <div class="src" id="src" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><h2 id="sh">Bronnen</h2>
     <h3>1. Daglicht en je humeur</h3><p>Burns e.a. (2021). Time spent in outdoor light is associated with mood, sleep, and circadian rhythm-related outcomes. Journal of Affective Disorders, 295, 347–352.</p><p><a href="https://doi.org/10.1016/j.jad.2021.08.056" target="_blank" rel="noopener">Bekijk het onderzoek</a></p><p>Onderzoek onder ruim 400.000 mensen. Het toont een verband, geen garantie. Wolkweg is geen behandeling.</p>
     <h3>2. Hoe lang is genoeg?</h3><p>Lin e.a. (2023). Association of time spent in outdoor light and genetic risk with the incidence of depression. Translational Psychiatry, 13, 40.</p><p><a href="https://doi.org/10.1038/s41398-023-02338-0" target="_blank" rel="noopener">Bekijk het onderzoek</a></p>
@@ -161,6 +161,10 @@ const haalWeer=async()=>{
   if(!(j.r>0)||!(j.u.length>=24)||!(j.af[0]>0)||!(j.op[0]>0))return;
   st.vw={o:Date.now(),r:j.r,u:j.u,op:j.op,af:j.af};save();
  }catch(e){}};
+const STAND=/github\.io$|^localhost$/.test(location.hostname)?'https://raw.githubusercontent.com/jimmyschoots/wolkweg-app/stand/nu.json':'nu.json';
+const haalNu=async()=>{ // schijnt de zon op dit moment?
+ try{const r=await fetch(STAND,{cache:'no-cache',signal:AbortSignal.timeout?.(6000)});if(!r.ok)return;const j=await r.json();if(j.t>0)st.nu=j}catch(e){}};
+const zonNu=()=>!!st.nu&&st.nu.zon&&Date.now()-st.nu.t<35*MIN;
 const beste=u=>{ // midden van de twee zonnigste uren achter elkaar
  let b=0,t=0;u.forEach(([e,z],i)=>{const w=u[i+1]&&u[i+1][0]-e===60*MIN?u[i+1][1]:0;if(z+w>b){b=z+w;t=w===0?e-30*MIN:z===0?e+30*MIN:e}});return uur(t)};
 const vandaag=()=>{
@@ -172,6 +176,7 @@ const vandaag=()=>{
  if(mz>=60)later=`Morgen is er meer kans op zon, rond ${beste(m)}.`;
  else if(mz!==null){const n=[2,3].find(n=>{const x=van(n);return x.length>20&&som(x)>=60});
   later=n?`${naam(n)[0].toUpperCase()+naam(n).slice(1)} is er meer kans op zon.`:mz>=20?`Morgen een klein kansje op zon, rond ${beste(m)}.`:'Morgen lijkt ook grijs.'}
+ if(licht>0&&zonNu())return{h:'De zon schijnt nu!',p:st.nu.laag?'Er is een gat in de wolken. De zon staat laag, dus zoek een plek zonder hoge huizen.':'Er is een gat in de wolken. Ga lekker even naar buiten!',bg:'--zon',f:'sst',m:[0,235,0],z:1};
  if(licht<30)return{h:'De zon is klaar voor vandaag',p:later.replace('ook grijs','grijs').replace('meer kans','kans'),bg:'--grijs',f:'slaap',m:[0,0,250]};
  if(z>=60&&z/kan>=.7)return{h:'Volop zon vandaag',p:'Vandaag heb je ons bijna niet nodig. Ga lekker naar buiten!',bg:'--zon',f:'sst',m:[0,235,0],z:1};
  if(z>=20)return{h:'Vandaag kans op zon',p:`De beste kans is rond ${beste(rest)}.`,bg:'--komst',f:'lach',m:[-95,85,5]};
@@ -261,7 +266,7 @@ setInterval(()=>{const u=document.querySelector('.wait u');if(u)u.style.left=ple
  const q=new URLSearchParams(location.search);
  if(q.get('s')){history.replaceState(null,'','./');seintje({scherm:q.get('s'),tijd:q.get('t'),test:q.get('test')==='1'})}
  draw();
- const bij=async()=>{await haalWeer();if(st.klaar&&sub&&!st.s&&(scherm==='klaar'||scherm==='dag'))scherm='dag';draw()};
+ const bij=async()=>{await Promise.all([haalWeer(),haalNu()]);if(st.klaar&&sub&&!st.s&&(scherm==='klaar'||scherm==='dag'))scherm='dag';draw()};
  if(st.klaar)bij();
  setInterval(()=>{if(!document.hidden&&st.klaar&&v==='nu'&&(scherm==='dag'||st.s)){rust();bij()}},3*MIN); // blijft bij zolang de app open staat
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(st.klaar&&scherm!=='fout')rust();draw();if(st.klaar)bij()}});
