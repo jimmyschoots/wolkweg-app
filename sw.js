@@ -13,10 +13,15 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (x) {}
-  // iPhone eist dat elke push een zichtbare melding geeft
+  // iPhone eist dat elke push een zichtbare melding geeft. Elke melding een eigen label: met hetzelfde
+  // label vervangt de telefoon een oude melding zonder geluid of banner.
+  const tijd = d.tijd || Date.now(), tag = 'wolkweg-' + tijd;
   e.waitUntil(self.registration.showNotification(d.titel || 'Wolkweg', {
-    body: d.tekst || 'Er is nieuws over de zon.', icon: 'icoon-192.png', tag: 'wolkweg',
-    data: { scherm: d.scherm || 'klaar', tijd: d.tijd || Date.now(), test: !!d.test }
+    body: d.tekst || 'Er is nieuws over de zon.', icon: 'icoon-192.png', tag,
+    data: { scherm: d.scherm || 'klaar', tijd, test: !!d.test }
+  }).then(async () => {
+    // oude meldingen opruimen: die kloppen toch niet meer
+    try { (await self.registration.getNotifications()).forEach(n => { if (n.tag !== tag) n.close(); }); } catch (x) {}
   }));
 });
 self.addEventListener('notificationclick', e => {
